@@ -16,6 +16,8 @@ El [mapa del bootcamp](docs/mapa_bootcamp.md) muestra en qué archivo se aplica 
 ![PySpark](https://img.shields.io/badge/PySpark-E25A1C?logo=apachespark&logoColor=white)
 ![CI](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
 
+![Dashboard: indicadores del día y cotizaciones](docs/img/dashboard_dolar.png)
+
 ---
 
 ## Arquitectura
@@ -91,6 +93,15 @@ erDiagram
 | ¿Conviene el plazo fijo? | La mejor TNA (24%) rinde **−0,23% real por mes** contra la inflación de octubre (2,2%) |
 
 **Prueba de idempotencia:** después de la carga completa se corrió el pipeline de nuevo en modo incremental. Las huellas (hash del contenido) de las 3 facts y de la SCD2 quedaron idénticas, y la auditoría registró 0 filas tocadas por los `MERGE`.
+
+<details>
+<summary>Más capturas del dashboard</summary>
+
+![Inflación y salarios](docs/img/dashboard_inflacion_salarios.png)
+![Dólar real](docs/img/dashboard_dolar_real.png)
+![Plazo fijo](docs/img/dashboard_plazo_fijo.png)
+
+</details>
 
 Primera carga: **30.853** cotizaciones diarias (8 tipos de dólar desde 2011), **1.956** valores mensuales (9 indicadores, la inflación desde 1943) y las tasas de **33** entidades.
 

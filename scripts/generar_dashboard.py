@@ -9,8 +9,10 @@ from pathlib import Path
 
 DESTINO = Path(__file__).resolve().parents[1] / "src" / "dashboards" / "pulso_ar.lvdash.json"
 
-PCT = {"type": "number-plain", "decimalPlaces": {"type": "exact", "places": 1}, "suffix": "%"}
-ARS = {"type": "number-currency", "currencyCode": "ARS", "decimalPlaces": {"type": "exact", "places": 0}}
+# decimalPlaces "max" (con "exact" el renderer descartaba el formato completo y mostraba "1.65 K" / "1.52")
+PCT = {"type": "number-plain", "decimalPlaces": {"type": "max", "places": 1}, "formatTemplate": "{{ @formatted }}%"}
+ARS = {"type": "number", "decimalPlaces": {"type": "max", "places": 0}, "formatTemplate": "$ {{ @formatted }}"}
+SIN_TITULO = {"hideTitle": True}
 
 
 def dataset(name, display, sql):
@@ -36,7 +38,7 @@ def contador(name, title, field, fmt, x, y, desc=None, w=2):
                            "fields": [{"name": field, "expression": f"`{field}`"}],
                            "disaggregated": True}}],
                        "spec": {"version": 2, "widgetType": "counter",
-                                "encodings": {"value": {"fieldName": field, "displayName": title, "format": fmt}},
+                                "encodings": {"value": {"fieldName": field, "displayName": title}},
                                 "frame": frame(title, desc)}},
             "position": {"x": x, "y": y, "width": w, "height": 3}}
 
@@ -48,12 +50,12 @@ def linea_horizontal(valor, etiqueta):
 
 
 def serie(name, title, ds, xfield, yfields, x, y, w, h, yfmt=None, desc=None, anotaciones=None):
-    yenc = {"scale": {"type": "quantitative"},
+    yenc = {"scale": {"type": "quantitative"}, "axis": SIN_TITULO,
             "fields": [{"fieldName": f, "displayName": d} for f, d in yfields]}
     if yfmt:
         yenc["format"] = yfmt
     spec = {"version": 3, "widgetType": "line",
-            "encodings": {"x": {"fieldName": xfield, "scale": {"type": "temporal"}, "displayName": ""}, "y": yenc},
+            "encodings": {"x": {"fieldName": xfield, "scale": {"type": "temporal"}, "axis": SIN_TITULO}, "y": yenc},
             "frame": frame(title, desc)}
     if anotaciones:
         spec["annotations"] = anotaciones
@@ -64,25 +66,46 @@ def serie(name, title, ds, xfield, yfields, x, y, w, h, yfmt=None, desc=None, an
             "position": {"x": x, "y": y, "width": w, "height": h}}
 
 
+def dbl(*cols):
+    """Las vistas devuelven DECIMAL; el renderer solo aplica formatos ($, %) a DOUBLE."""
+    return ", ".join(f"CAST({c} AS DOUBLE) AS {c}" for c in cols)
+
+
+def ars_txt(c):
+    return f"concat('$ ', translate(format_number({c}, 0), ',.', '.,'))"
+
+
+def pct_txt(c):
+    return f"concat(translate(format_number({c}, 1), ',.', '.,'), '%')"
+
+
 datasets = [
-    dataset("ds_kpis", "KPIs del día", "SELECT * FROM v_kpis"),
-    dataset("ds_brecha", "Dólares y brecha", """
-SELECT fecha, oficial, blue, mep, ccl, brecha_blue_pct, brecha_mep_pct
+    # Los contadores reciben texto ya formateado al estilo argentino ($ 1.645 / 33,2%):
+    # el renderer no aplicaba prefijo, sufijo ni decimales del "format" del widget.
+    dataset("ds_kpis", "KPIs del día", f"""
+SELECT fecha_dolar, mes_inflacion, mejor_plazo_fijo,
+       {', '.join(f"{ars_txt(c)} AS {c}" for c in ['dolar_oficial', 'dolar_blue', 'dolar_mep'])},
+       {', '.join(f"{pct_txt(c)} AS {c}" for c in ['brecha_blue_pct', 'inflacion_mensual_pct',
+                                                     'inflacion_interanual_pct', 'mejor_tna_pct',
+                                                     'mejor_tasa_real_mensual_pct'])}
+FROM v_kpis"""),
+    dataset("ds_brecha", "Dólares y brecha", f"""
+SELECT fecha, {dbl('oficial', 'blue', 'mep', 'ccl', 'brecha_blue_pct', 'brecha_mep_pct')}
 FROM v_brecha_cambiaria
 WHERE fecha >= DATE'2019-01-01' AND oficial IS NOT NULL
 ORDER BY fecha"""),
-    dataset("ds_inflacion", "Inflación vs dólar", """
-SELECT mes, inflacion_mensual_pct, inflacion_interanual_pct, devaluacion_oficial_pct, variacion_blue_pct,
-       oficial_real_pesos_de_hoy, blue_real_pesos_de_hoy
+    dataset("ds_inflacion", "Inflación vs dólar", f"""
+SELECT mes, {dbl('inflacion_mensual_pct', 'inflacion_interanual_pct', 'devaluacion_oficial_pct', 'variacion_blue_pct',
+                 'oficial_real_pesos_de_hoy', 'blue_real_pesos_de_hoy')}
 FROM v_inflacion_vs_dolar
 WHERE mes >= DATE'2019-01-01'
 ORDER BY mes"""),
-    dataset("ds_salarios", "Poder adquisitivo", """
-SELECT mes, salario_real_base100, salarios_interanual_pct, ipc_interanual_pct
+    dataset("ds_salarios", "Poder adquisitivo", f"""
+SELECT mes, {dbl('salario_real_base100', 'salarios_interanual_pct', 'ipc_interanual_pct')}
 FROM v_poder_adquisitivo
 ORDER BY mes"""),
-    dataset("ds_plazo_fijo", "Ranking plazo fijo", """
-SELECT ranking, entidad, tipo_entidad, tna_pct, tea_pct, rendimiento_mensual_pct, tasa_real_mensual_pct
+    dataset("ds_plazo_fijo", "Ranking plazo fijo", f"""
+SELECT ranking, entidad, tipo_entidad, {dbl('tna_pct', 'tea_pct', 'rendimiento_mensual_pct', 'tasa_real_mensual_pct')}
 FROM v_plazo_fijo_ranking
 ORDER BY ranking"""),
 ]
@@ -101,14 +124,14 @@ layout = [
     contador("kpi_tna", "Mejor TNA plazo fijo", "mejor_tna_pct", PCT, 10, 2, "30 días, clientes"),
 
     texto("sec_dolar", ["## ¿Cuánto vale cada dólar?"], 0, 5, 12, 1),
-    serie("chart_dolares", "Cotización de venta desde 2019", "ds_brecha", "fecha",
+    serie("chart_dolares", "Cotización de venta desde 2019 (pesos)", "ds_brecha", "fecha",
           [("oficial", "Oficial"), ("blue", "Blue"), ("mep", "MEP"), ("ccl", "CCL")], 0, 6, 8, 6, ARS),
-    serie("chart_brecha", "Brecha contra el oficial", "ds_brecha", "fecha",
+    serie("chart_brecha", "Brecha contra el oficial (%)", "ds_brecha", "fecha",
           [("brecha_blue_pct", "Blue"), ("brecha_mep_pct", "MEP")], 8, 6, 4, 6, PCT,
           anotaciones=[linea_horizontal(0, "Sin brecha")]),
 
     texto("sec_inflacion", ["## ¿El dólar le ganó a la inflación? ¿Y los salarios?"], 0, 12, 12, 1),
-    serie("chart_infl_vs_dev", "Inflación mensual vs. devaluación del oficial", "ds_inflacion", "mes",
+    serie("chart_infl_vs_dev", "Inflación mensual vs. devaluación del oficial (%)", "ds_inflacion", "mes",
           [("inflacion_mensual_pct", "Inflación"), ("devaluacion_oficial_pct", "Devaluación oficial")], 0, 13, 6, 6, PCT,
           "Si la devaluación queda por debajo de la inflación, el dólar se abarata en términos reales"),
     serie("chart_salario_real", "Salario real (base enero 2017 = 100)", "ds_salarios", "mes",
@@ -126,10 +149,11 @@ layout = [
                     "disaggregated": True}}],
                 "spec": {"version": 3, "widgetType": "bar",
                          "encodings": {
-                             "x": {"fieldName": "tna_pct", "scale": {"type": "quantitative"}, "displayName": "TNA", "format": PCT},
-                             "y": {"fieldName": "entidad", "scale": {"type": "categorical", "sort": {"by": "value"}}, "displayName": ""},
+                             "x": {"fieldName": "tna_pct", "scale": {"type": "quantitative"}, "axis": SIN_TITULO, "format": PCT},
+                             "y": {"fieldName": "entidad", "scale": {"type": "categorical", "sort": {"by": "x-reversed"}},
+                                   "axis": SIN_TITULO},
                              "color": {"fieldName": "tipo_entidad", "scale": {"type": "categorical"}, "displayName": "Tipo"}},
-                         "frame": frame("TNA a 30 días por entidad")}},
+                         "frame": frame("TNA a 30 días por entidad (%)")}},
      "position": {"x": 0, "y": 25, "width": 6, "height": 9}},
     {"widget": {"name": "tabla_pf",
                 "queries": [{"name": "main_query", "query": {
