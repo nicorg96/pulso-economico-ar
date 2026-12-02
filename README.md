@@ -47,7 +47,7 @@ flowchart LR
     O -.config.-> L
 ```
 
-El workflow ([resources/pulso_ar_pipeline.job.yml](resources/pulso_ar_pipeline.job.yml)) tiene 14 tareas serverless y está programado todos los días a las 20:00, hora de Argentina.
+El workflow ([resources/pulso_ar_pipeline.job.yml](resources/pulso_ar_pipeline.job.yml)) tiene 14 tareas serverless; en `prod` corre todos los días a las 20:00, hora de Argentina.
 
 ```
 ddl_catalogo ─┬─ ddl_ops ── ingesta_landing ─┐
@@ -88,7 +88,7 @@ erDiagram
 | ¿Los salarios le ganan a los precios? | El salario real cayó de 100 (ene-2017) a 62,5 (ene-2024) y se recuperó a 79,1 (ago-2026) |
 | ¿Conviene el plazo fijo? | La mejor TNA (24%) rinde −0,23% real por mes contra la inflación de octubre (2,2%) |
 
-Para probar la idempotencia, después de la carga completa corrí el pipeline otra vez en modo incremental: las huellas (hash del contenido) de las 3 facts y de la SCD2 quedaron idénticas y la auditoría registró 0 filas tocadas por los `MERGE`. La consulta está en [exploracion/05](exploracion/05_idempotencia_time_travel.sql).
+Para probar la idempotencia, después de la carga completa corrí el pipeline otra vez en modo incremental: las huellas (hash del contenido) de las 3 facts y de la SCD2 quedaron idénticas y la auditoría registró 0 filas tocadas por los `MERGE`. La consulta de huellas de las facts está en [exploracion/05](exploracion/05_idempotencia_time_travel.sql).
 
 <details>
 <summary>Más capturas del dashboard</summary>
@@ -105,20 +105,20 @@ La primera carga trajo 30.853 cotizaciones diarias (8 tipos de dólar desde 2011
 
 El detalle de cada una, con sus contras, está en [docs/decisiones.md](docs/decisiones.md).
 
-- Todas las escrituras son idempotentes: landing usa rutas determinísticas, Silver y Gold usan `MERGE` con hash o `REPLACE WHERE` por partición. Re-correr un día no duplica nada.
+- Todas las escrituras son idempotentes: landing usa rutas determinísticas; Bronze, Silver y Gold usan `MERGE` (con hash de fila o comparación de valores), `REPLACE WHERE` por partición o `INSERT OVERWRITE` en el caso de `dim_fecha`. Re-correr un día no duplica nada.
 - `modo=full` reconstruye todo desde los archivos de landing, sin volver a llamar a las APIs. Sirve para corregir un bug de parseo sin perder datos.
 - La API de plazo fijo solo devuelve la foto del día. Por eso las tasas van a una SCD Tipo 2 (`dim_entidad_bancaria`), cargada con un único `MERGE`; sin ella el historial se perdería.
 - El cliente HTTP reintenta solo ante errores transitorios (429 y 5xx) y rechaza las respuestas "200 OK" que en realidad traen HTML o un JSON vacío. Tiene 20 tests con pytest que corren en GitHub Actions.
 - Las series del INDEC salen de la tabla `ops.catalogo_indicadores`: sumar una es un `INSERT`, no un cambio de código.
-- Hay 19 checks de calidad (PK, FK huérfanas, rangos, frescura, vigencias de la SCD2). Los de severidad `ERROR` cortan el pipeline; los `WARN` quedan registrados en `ops.dq_resultados`.
+- Hay 19 checks de calidad (PK, FK huérfanas, rangos, frescura, vigencias de la SCD2). Los de severidad `ERROR` cortan el pipeline y los `WARN` solo avisan; todos los resultados quedan en `ops.dq_resultados`.
 - Job, dashboard y entornos `dev`/`prod` están definidos como código en un Databricks Asset Bundle. [CLAUDE.md](CLAUDE.md) y [docs/spec.md](docs/spec.md) fijan las convenciones y los criterios de aceptación.
 
 ## Limitaciones conocidas
 
-- El historial de plazo fijo empieza el 02/12/2026, la fecha de la primera corrida. No hay fuente pública con el histórico por entidad para hacer backfill.
-- La SCD2 asume que las fechas se procesan en orden. Un backfill de una fecha anterior a la última versión no reescribe la historia; el check `scd2_vigencias_validas` lo detecta.
+- El historial de plazo fijo empieza el 02/12/2026, la fecha de la primera corrida: ArgentinaDatos solo expone la foto del día, así que desde esta fuente no hay backfill posible.
+- La SCD2 asume que las fechas se procesan en orden. Un backfill de una fecha anterior a la última versión no reescribe la historia; si esa fecha trae tasas distintas, la versión cerrada queda con `valido_hasta < valido_desde` y el check `scd2_vigencias_validas` (`ERROR`) corta el pipeline.
 - ArgentinaDatos repite el dólar mayorista sin cambios durante semanas (30 días después de la devaluación de diciembre de 2023, 71 días en 2024) y tiene 220 filas con compra mayor que venta. Silver no corrige esos valores porque no hay una fuente mejor para reemplazarlos; quedan marcados por checks `WARN`. El dashboard no usa el mayorista.
-- La alerta por mail solo está configurada en el target `prod`. Lo desplegado hoy es `dev`, con el schedule en pausa.
+- El schedule diario y la alerta por mail solo están activos en el target `prod`; en `dev` el job queda en pausa y se corre a mano.
 - En Databricks Free Edition las tareas serverless que corren en paralelo se encolan, así que una corrida completa tarda bastante más de lo que sugiere el volumen de datos.
 - El dashboard recibe los KPIs como texto ya formateado (`$ 1.645`, `33,2%`), porque el renderer no aplicaba prefijos, sufijos ni decimales a estas columnas. Si se quisiera filtrar u operar sobre esos valores, habría que volver a números.
 

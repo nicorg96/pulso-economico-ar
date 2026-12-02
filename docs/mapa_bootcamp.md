@@ -15,7 +15,7 @@ Dónde se aplica en este repo cada tema del bootcamp Data Engineering Foundation
 | 3 | Arquitectura Medallion | `landing` (volumen) → `bronze` → `silver` → `gold` → `semantica` |
 | 3 | Bronze: preservar la fuente | Payload como `STRING` + auditoría (`_archivo`, `_payload_md5`, `_ingesta_ts`): [`02_bronze.sql`](../src/ddl/02_bronze.sql) |
 | 3 | Silver: limpieza, casteo, normalización | `from_json`, `DECIMAL`, zona horaria, nombres sin tildes, `NULLIF`: [`30_silver.sql`](../src/etl/30_silver.sql) |
-| 3 | Delta Lake | Time travel, `RESTORE`, `DESCRIBE HISTORY`, Change Data Feed en Bronze: [`exploracion/05`](../exploracion/05_idempotencia_time_travel.sql) |
+| 3 | Delta Lake | Time travel, `RESTORE` y `DESCRIBE HISTORY`: [`exploracion/05`](../exploracion/05_idempotencia_time_travel.sql). Change Data Feed habilitado en Bronze ([`02_bronze.sql`](../src/ddl/02_bronze.sql)), todavía sin un consumidor que lo lea |
 | 3 | Nomenclatura y entornos | Targets `dev` / `prod` del bundle ([`databricks.yml`](../databricks.yml)), convenciones en [`CLAUDE.md`](../CLAUDE.md) |
 | 4 | PK, FK, Surrogate y Business Keys | Constraints informativas en todas las tablas, `IDENTITY` para las SK: [`04_gold.sql`](../src/ddl/04_gold.sql) |
 | 4 | Star, Snowflake, OBT, Galaxy | Galaxy productivo (3 facts + `dim_fecha` conformada); Snowflake y OBT construidos y comparados: [`exploracion/04`](../exploracion/04_modelado_comparado.sql) |
@@ -36,7 +36,7 @@ Dónde se aplica en este repo cada tema del bootcamp Data Engineering Foundation
 | 8 | Particionamiento, OPTIMIZE, Z-ORDER, VACUUM, Liquid Clustering | Una técnica distinta por tabla, con su justificación: [`70_optimizacion.sql`](../src/mantenimiento/70_optimizacion.sql) |
 | 8 | Gobernanza | `GRANT`/`REVOKE` a grupos, mínimo privilegio, tags, `information_schema`: [`80_gobernanza.sql`](../src/gobernanza/80_gobernanza.sql) |
 | 9 | Workflows: orquestación, dependencias, parámetros | Job maestro con 14 tareas, DDLs en paralelo, `taskValues`: [`pulso_ar_pipeline.job.yml`](../resources/pulso_ar_pipeline.job.yml) |
-| 9 | Scheduling con cron, alertas, reintentos | Cron diario 20:00 ART, mail en falla (prod), `max_retries` en la ingesta, condition task para el mantenimiento de los domingos |
+| 9 | Scheduling con cron, alertas, reintentos | Cron diario 20:00 ART y mail en falla (ambos solo en prod), `max_retries` en la ingesta, condition task para el mantenimiento de los domingos |
 | 9 | Backfill seguro | Parámetros `fecha_proceso` y `modo=full` |
 | 9 | Data Quality | 19 checks con severidad `ERROR`/`WARN` e historial en `ops.dq_resultados`: [`60_data_quality.sql`](../src/calidad/60_data_quality.sql) |
 | 9 | Dashboards | Dashboard AI/BI versionado en el bundle: KPIs, series temporales, ranking ([`generar_dashboard.py`](../scripts/generar_dashboard.py)). No tiene filtros: todas las vistas muestran el último dato |

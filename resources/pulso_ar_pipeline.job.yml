@@ -21,7 +21,7 @@ resources:
       schedule:
         quartz_cron_expression: "0 0 20 * * ?"
         timezone_id: America/Argentina/Buenos_Aires
-        pause_status: UNPAUSED   # en el target dev, el modo development lo pausa automáticamente
+        pause_status: PAUSED   # dev arranca en pausa; el target prod lo activa (databricks.yml)
 
       max_concurrent_runs: 1     # dos corridas en paralelo pisarían los mismos MERGE
       timeout_seconds: 3600
