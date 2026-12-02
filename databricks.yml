@@ -1,0 +1,40 @@
+# Pulso Económico AR — Lakehouse Medallion sobre datos públicos de Argentina
+# Declarative Automation Bundle: todo el proyecto (código + job + dashboard) versionado como código.
+bundle:
+  name: pulso-economico-ar
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Catálogo de Unity Catalog donde vive el lakehouse
+    default: pulso_ar
+  alert_email:
+    description: Mail que recibe las alertas de falla del job (se pasa con BUNDLE_VAR_alert_email, no se commitea)
+    default: ""
+  warehouse_id:
+    description: SQL Warehouse para el dashboard
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
+targets:
+  # Desarrollo: los recursos llevan prefijo [dev usuario] y el schedule queda en pausa.
+  dev:
+    default: true
+    mode: development
+
+  # Producción: schedule diario activo.
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    resources:
+      jobs:
+        pulso_ar_pipeline:
+          # Alertas por mail solo en producción. El mail no se commitea:
+          #   $env:BUNDLE_VAR_alert_email = "tu@mail.com"; databricks bundle deploy -t prod
+          email_notifications:
+            on_failure: ["${var.alert_email}"]
+          notification_settings:
+            no_alert_for_skipped_runs: true
