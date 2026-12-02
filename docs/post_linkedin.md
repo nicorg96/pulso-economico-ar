@@ -1,7 +1,7 @@
 # Borrador de post para LinkedIn
 
 > Estructura de la semana 7: **hook → historia → qué construí → aprendizaje → CTA**.
-> Números del corte 02/12/2026. Antes de publicar: completar el link al repo y adjuntar una captura del dashboard o un video corto de 60-90 s.
+> Números del corte 02/12/2026. Antes de publicar: adjuntar una captura del dashboard o un video corto de 60-90 s.
 
 ---
 
@@ -28,7 +28,7 @@ Algunas cosas que me mostraron los datos:
 
 Lo que más me sirvió del bootcamp no fue una herramienta: fue aprender a pensar en qué pasa cuando algo falla (y siempre falla). En la primera corrida, un JSON se leyó línea por línea y tres tablas quedaron vacías. Y los controles de calidad encontraron que una de las fuentes repite el dólar mayorista congelado durante 71 días. Si no lo medís, no lo ves.
 
-El código está en GitHub, con un mapa de qué tema del bootcamp se aplica en cada archivo: [link al repo]
+El código está en GitHub, con un mapa de qué tema del bootcamp se aplica en cada archivo: https://github.com/nicorg96/pulso-economico-ar
 
 ¿Qué otra pregunta sobre la economía argentina le harían a estos datos? 👇
 
