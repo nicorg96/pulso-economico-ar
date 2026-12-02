@@ -21,7 +21,7 @@ CREATE WIDGET TEXT catalog DEFAULT 'pulso_ar';
 -- COMMAND ----------
 
 CREATE CATALOG IF NOT EXISTS IDENTIFIER(:catalog)
-COMMENT 'Pulso Económico AR: dólar, inflación, salarios y tasas. Proyecto de portfolio Data Engineering.';
+COMMENT 'Pulso Económico AR: dólar, inflación, salarios y tasas. Fuentes: DolarAPI, ArgentinaDatos, datos.gob.ar.';
 
 -- COMMAND ----------
 

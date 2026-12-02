@@ -1,20 +1,16 @@
-# 📈 Pulso Económico AR
+# Pulso Económico AR
 
-**Lakehouse en Databricks que cada día responde, con datos públicos, cuatro preguntas de la economía argentina:**
+[![CI](https://github.com/nicorg96/pulso-economico-ar/actions/workflows/ci.yml/badge.svg)](https://github.com/nicorg96/pulso-economico-ar/actions/workflows/ci.yml)
+
+Lakehouse en Databricks que baja todos los días datos públicos de la economía argentina y responde cuatro preguntas:
 
 1. ¿Cuánto vale cada dólar y cuánta brecha hay con el oficial?
 2. ¿El dólar le ganó a la inflación?
 3. ¿Los salarios le ganan a los precios?
 4. ¿Dónde conviene hacer un plazo fijo hoy, y rinde más que la inflación?
 
-Proyecto integrador del bootcamp **Data Engineering Foundations** de [Luciano Argolo](https://lucianoargolo.com).
-El [mapa del bootcamp](docs/mapa_bootcamp.md) muestra en qué archivo se aplica cada tema de las 11 semanas.
-
-![Databricks](https://img.shields.io/badge/Databricks-Serverless-FF3621?logo=databricks&logoColor=white)
-![Delta Lake](https://img.shields.io/badge/Delta%20Lake-00ADD4?logo=delta&logoColor=white)
-![SQL](https://img.shields.io/badge/SQL-Spark%20SQL-4479A1)
-![PySpark](https://img.shields.io/badge/PySpark-E25A1C?logo=apachespark&logoColor=white)
-![CI](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
+Es el proyecto integrador del bootcamp Data Engineering Foundations de [Luciano Argolo](https://lucianoargolo.com).
+En [docs/mapa_bootcamp.md](docs/mapa_bootcamp.md) está qué tema de cada semana se aplica en qué archivo.
 
 ![Dashboard: indicadores del día y cotizaciones](docs/img/dashboard_dolar.png)
 
@@ -51,7 +47,7 @@ flowchart LR
     O -.config.-> L
 ```
 
-**Workflow** (`resources/pulso_ar_pipeline.job.yml`): 14 tareas en serverless, todos los días a las 20:00 (hora Argentina).
+El workflow ([resources/pulso_ar_pipeline.job.yml](resources/pulso_ar_pipeline.job.yml)) tiene 14 tareas serverless y está programado todos los días a las 20:00, hora de Argentina.
 
 ```
 ddl_catalogo ─┬─ ddl_ops ── ingesta_landing ─┐
@@ -87,12 +83,12 @@ erDiagram
 
 | Pregunta | Respuesta |
 |---|---|
-| ¿Brecha cambiaria? | Prácticamente cerrada: blue $1.670 vs. oficial $1.645 (**1,5%**) |
-| ¿El dólar le ganó a la inflación? | No: en pesos de hoy, el oficial cuesta **~23% menos** que en enero 2017 ($1.560 vs. $2.014) |
-| ¿Los salarios le ganan a los precios? | El salario real cayó de 100 (ene-2017) a **62,5** (ene-2024) y se recuperó a **79,1** (ago-2026) |
-| ¿Conviene el plazo fijo? | La mejor TNA (24%) rinde **−0,23% real por mes** contra la inflación de octubre (2,2%) |
+| ¿Brecha cambiaria? | Prácticamente cerrada: blue $1.670 vs. oficial $1.645 (1,5%) |
+| ¿El dólar le ganó a la inflación? | No: en pesos de hoy, el oficial cuesta ~23% menos que en enero 2017 ($1.560 vs. $2.014) |
+| ¿Los salarios le ganan a los precios? | El salario real cayó de 100 (ene-2017) a 62,5 (ene-2024) y se recuperó a 79,1 (ago-2026) |
+| ¿Conviene el plazo fijo? | La mejor TNA (24%) rinde −0,23% real por mes contra la inflación de octubre (2,2%) |
 
-**Prueba de idempotencia:** después de la carga completa se corrió el pipeline de nuevo en modo incremental. Las huellas (hash del contenido) de las 3 facts y de la SCD2 quedaron idénticas, y la auditoría registró 0 filas tocadas por los `MERGE`.
+Para probar la idempotencia, después de la carga completa corrí el pipeline otra vez en modo incremental: las huellas (hash del contenido) de las 3 facts y de la SCD2 quedaron idénticas y la auditoría registró 0 filas tocadas por los `MERGE`. La consulta está en [exploracion/05](exploracion/05_idempotencia_time_travel.sql).
 
 <details>
 <summary>Más capturas del dashboard</summary>
@@ -103,18 +99,28 @@ erDiagram
 
 </details>
 
-Primera carga: **30.853** cotizaciones diarias (8 tipos de dólar desde 2011), **1.956** valores mensuales (9 indicadores, la inflación desde 1943) y las tasas de **33** entidades.
+La primera carga trajo 30.853 cotizaciones diarias (8 tipos de dólar desde 2011), 1.956 valores mensuales (9 indicadores; la inflación arranca en 1943) y las tasas de 33 entidades.
 
-## Lo que tiene de interesante
+## Decisiones de diseño
 
-- **Idempotente de punta a punta.** Landing con rutas determinísticas, `MERGE` con hash en todas las capas y reemplazo por partición. Correr el pipeline dos veces deja Gold idéntico ([prueba](exploracion/05_idempotencia_time_travel.sql)).
-- **Backfill con un parámetro.** `modo=full` reconstruye todo desde landing sin volver a llamar a las APIs.
-- **SCD Tipo 2 con un solo `MERGE`.** La API de plazo fijo solo devuelve la foto actual; la SCD2 construye el historial de tasas de cada banco ([código](src/etl/40_gold_dimensiones.sql)).
-- **Ingesta resiliente y testeada.** Reintentos con backoff solo para errores transitorios (429/5xx), detección del "200 OK disfrazado" (HTML o JSON vacío con status 200) y 20 tests con pytest que corren en GitHub Actions.
-- **Config-driven.** Las series del INDEC se agregan con un `INSERT` en `ops.catalogo_indicadores`, sin tocar código.
-- **Calidad con consecuencias.** 19 checks (PK, FK huérfanas, rangos, frescura, consistencia SCD2). Un `ERROR` frena el pipeline y dispara la alerta por mail; el historial queda en `ops.dq_resultados`.
-- **Todo es código.** Job, dashboard y entornos `dev`/`prod` en un Databricks Asset Bundle.
-- **Preparado para IA.** [`CLAUDE.md`](CLAUDE.md) con las reglas del proyecto y [`docs/spec.md`](docs/spec.md) con requisitos y criterios de aceptación (Context Engineering + Spec-Driven Development).
+El detalle de cada una, con sus contras, está en [docs/decisiones.md](docs/decisiones.md).
+
+- Todas las escrituras son idempotentes: landing usa rutas determinísticas, Silver y Gold usan `MERGE` con hash o `REPLACE WHERE` por partición. Re-correr un día no duplica nada.
+- `modo=full` reconstruye todo desde los archivos de landing, sin volver a llamar a las APIs. Sirve para corregir un bug de parseo sin perder datos.
+- La API de plazo fijo solo devuelve la foto del día. Por eso las tasas van a una SCD Tipo 2 (`dim_entidad_bancaria`), cargada con un único `MERGE`; sin ella el historial se perdería.
+- El cliente HTTP reintenta solo ante errores transitorios (429 y 5xx) y rechaza las respuestas "200 OK" que en realidad traen HTML o un JSON vacío. Tiene 20 tests con pytest que corren en GitHub Actions.
+- Las series del INDEC salen de la tabla `ops.catalogo_indicadores`: sumar una es un `INSERT`, no un cambio de código.
+- Hay 19 checks de calidad (PK, FK huérfanas, rangos, frescura, vigencias de la SCD2). Los de severidad `ERROR` cortan el pipeline; los `WARN` quedan registrados en `ops.dq_resultados`.
+- Job, dashboard y entornos `dev`/`prod` están definidos como código en un Databricks Asset Bundle. [CLAUDE.md](CLAUDE.md) y [docs/spec.md](docs/spec.md) fijan las convenciones y los criterios de aceptación.
+
+## Limitaciones conocidas
+
+- El historial de plazo fijo empieza el 02/12/2026, la fecha de la primera corrida. No hay fuente pública con el histórico por entidad para hacer backfill.
+- La SCD2 asume que las fechas se procesan en orden. Un backfill de una fecha anterior a la última versión no reescribe la historia; el check `scd2_vigencias_validas` lo detecta.
+- ArgentinaDatos repite el dólar mayorista sin cambios durante semanas (30 días después de la devaluación de diciembre de 2023, 71 días en 2024) y tiene 220 filas con compra mayor que venta. Silver no corrige esos valores porque no hay una fuente mejor para reemplazarlos; quedan marcados por checks `WARN`. El dashboard no usa el mayorista.
+- La alerta por mail solo está configurada en el target `prod`. Lo desplegado hoy es `dev`, con el schedule en pausa.
+- En Databricks Free Edition las tareas serverless que corren en paralelo se encolan, así que una corrida completa tarda bastante más de lo que sugiere el volumen de datos.
+- El dashboard recibe los KPIs como texto ya formateado (`$ 1.645`, `33,2%`), porque el renderer no aplicaba prefijos, sufijos ni decimales a estas columnas. Si se quisiera filtrar u operar sobre esos valores, habría que volver a números.
 
 ## Estructura del repositorio
 

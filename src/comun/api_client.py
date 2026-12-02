@@ -17,7 +17,7 @@ from typing import Callable, Iterable, Optional
 
 import requests
 
-USER_AGENT = "pulso-economico-ar/1.0 (proyecto de portfolio de Data Engineering)"
+USER_AGENT = "pulso-economico-ar/1.0 (+https://github.com/nicorg96/pulso-economico-ar)"
 CODIGOS_REINTENTABLES = {429, 500, 502, 503, 504}
 
 # Una entrada por fuente. {recurso} se reemplaza por el id de la serie (INDEC).
