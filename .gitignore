@@ -1,0 +1,10 @@
+# Databricks bundle state (local, contiene ids del workspace)
+.databricks/
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# Secretos
+.env
+*.token

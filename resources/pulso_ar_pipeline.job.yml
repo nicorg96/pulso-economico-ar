@@ -1,0 +1,122 @@
+# Workflow maestro: Landing → Bronze → Silver → Gold → Semántica → Data Quality (+ mantenimiento semanal)
+# Corre en cómputo serverless (no hay clusters que administrar).
+resources:
+  jobs:
+    pulso_ar_pipeline:
+      name: pulso_ar_pipeline
+      description: >
+        Pipeline diario de Pulso Económico AR. Ingesta APIs públicas (dólar, inflación, IPC, salarios, plazo fijo),
+        las procesa por arquitectura Medallion y valida la calidad. Backfill: correr con modo=full.
+
+      # Parámetros del job: llegan a todas las tareas como widgets
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: fecha_proceso
+          default: ""            # vacío = hoy (hora Argentina). Para re-procesar un día: 2026-11-30
+        - name: modo
+          default: incremental   # incremental | full (backfill de todo lo que hay en landing)
+
+      # 20:00 hora Argentina: después del cierre del mercado cambiario
+      schedule:
+        quartz_cron_expression: "0 0 20 * * ?"
+        timezone_id: America/Argentina/Buenos_Aires
+        pause_status: UNPAUSED   # en el target dev, el modo development lo pausa automáticamente
+
+      max_concurrent_runs: 1     # dos corridas en paralelo pisarían los mismos MERGE
+      timeout_seconds: 3600
+
+      tags:
+        proyecto: pulso-economico-ar
+        capa: pipeline
+
+      tasks:
+        # ---------- 1. DDLs (idempotentes: CREATE IF NOT EXISTS) ----------
+        - task_key: ddl_catalogo
+          notebook_task:
+            notebook_path: ../src/ddl/00_catalogo.sql
+
+        - task_key: ddl_ops
+          depends_on: [{ task_key: ddl_catalogo }]
+          notebook_task:
+            notebook_path: ../src/ddl/01_ops.sql
+
+        - task_key: ddl_bronze
+          depends_on: [{ task_key: ddl_catalogo }]
+          notebook_task:
+            notebook_path: ../src/ddl/02_bronze.sql
+
+        - task_key: ddl_silver
+          depends_on: [{ task_key: ddl_catalogo }]
+          notebook_task:
+            notebook_path: ../src/ddl/03_silver.sql
+
+        - task_key: ddl_gold
+          depends_on: [{ task_key: ddl_catalogo }]
+          notebook_task:
+            notebook_path: ../src/ddl/04_gold.sql
+
+        # ---------- 2. Ingesta: APIs → landing ----------
+        - task_key: ingesta_landing
+          depends_on: [{ task_key: ddl_ops }]
+          max_retries: 2                      # las APIs públicas a veces fallan: reintento a nivel tarea
+          min_retry_interval_millis: 300000   # 5 minutos entre reintentos
+          notebook_task:
+            notebook_path: ../src/ingesta/10_ingesta_landing.py
+            base_parameters:
+              pipeline_run_id: "{{job.run_id}}"
+
+        # ---------- 3. Medallion ----------
+        - task_key: bronze
+          depends_on: [{ task_key: ingesta_landing }, { task_key: ddl_bronze }]
+          notebook_task:
+            notebook_path: ../src/etl/20_bronze.py
+            base_parameters:
+              pipeline_run_id: "{{job.run_id}}"
+
+        - task_key: silver
+          depends_on: [{ task_key: bronze }, { task_key: ddl_silver }]
+          notebook_task:
+            notebook_path: ../src/etl/30_silver.sql
+            base_parameters:
+              pipeline_run_id: "{{job.run_id}}"
+
+        - task_key: gold_dimensiones
+          depends_on: [{ task_key: silver }, { task_key: ddl_gold }]
+          notebook_task:
+            notebook_path: ../src/etl/40_gold_dimensiones.sql
+            base_parameters:
+              pipeline_run_id: "{{job.run_id}}"
+
+        - task_key: gold_hechos
+          depends_on: [{ task_key: gold_dimensiones }]
+          notebook_task:
+            notebook_path: ../src/etl/41_gold_hechos.sql
+            base_parameters:
+              pipeline_run_id: "{{job.run_id}}"
+
+        - task_key: semantica
+          depends_on: [{ task_key: gold_hechos }]
+          notebook_task:
+            notebook_path: ../src/vistas/50_semantica.sql
+
+        # ---------- 4. Calidad ----------
+        - task_key: data_quality
+          depends_on: [{ task_key: semantica }]
+          notebook_task:
+            notebook_path: ../src/calidad/60_data_quality.sql
+            base_parameters:
+              pipeline_run_id: "{{job.run_id}}"
+
+        # ---------- 5. Mantenimiento: solo los domingos ----------
+        - task_key: es_domingo
+          depends_on: [{ task_key: data_quality }]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{job.start_time.iso_weekday}}"
+            right: "7"
+
+        - task_key: mantenimiento
+          depends_on: [{ task_key: es_domingo, outcome: "true" }]
+          notebook_task:
+            notebook_path: ../src/mantenimiento/70_optimizacion.sql

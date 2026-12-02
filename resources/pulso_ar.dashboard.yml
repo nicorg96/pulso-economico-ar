@@ -1,0 +1,9 @@
+# Dashboard AI/BI versionado como código. Las queries usan vistas de la capa semántica.
+resources:
+  dashboards:
+    pulso_ar_dashboard:
+      display_name: Pulso Económico AR
+      file_path: ../src/dashboards/pulso_ar.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: semantica

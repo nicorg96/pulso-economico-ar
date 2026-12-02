@@ -1,0 +1,1071 @@
+{
+  "datasets": [
+    {
+      "name": "ds_kpis",
+      "displayName": "KPIs del día",
+      "queryLines": [
+        "SELECT * FROM v_kpis\n"
+      ]
+    },
+    {
+      "name": "ds_brecha",
+      "displayName": "Dólares y brecha",
+      "queryLines": [
+        "SELECT fecha, oficial, blue, mep, ccl, brecha_blue_pct, brecha_mep_pct\n",
+        "FROM v_brecha_cambiaria\n",
+        "WHERE fecha >= DATE'2019-01-01' AND oficial IS NOT NULL\n",
+        "ORDER BY fecha\n"
+      ]
+    },
+    {
+      "name": "ds_inflacion",
+      "displayName": "Inflación vs dólar",
+      "queryLines": [
+        "SELECT mes, inflacion_mensual_pct, inflacion_interanual_pct, devaluacion_oficial_pct, variacion_blue_pct,\n",
+        "       oficial_real_pesos_de_hoy, blue_real_pesos_de_hoy\n",
+        "FROM v_inflacion_vs_dolar\n",
+        "WHERE mes >= DATE'2019-01-01'\n",
+        "ORDER BY mes\n"
+      ]
+    },
+    {
+      "name": "ds_salarios",
+      "displayName": "Poder adquisitivo",
+      "queryLines": [
+        "SELECT mes, salario_real_base100, salarios_interanual_pct, ipc_interanual_pct\n",
+        "FROM v_poder_adquisitivo\n",
+        "ORDER BY mes\n"
+      ]
+    },
+    {
+      "name": "ds_plazo_fijo",
+      "displayName": "Ranking plazo fijo",
+      "queryLines": [
+        "SELECT ranking, entidad, tipo_entidad, tna_pct, tea_pct, rendimiento_mensual_pct, tasa_real_mensual_pct\n",
+        "FROM v_plazo_fijo_ranking\n",
+        "ORDER BY ranking\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "pulso",
+      "displayName": "Pulso Económico AR",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "titulo",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Pulso Económico AR\n",
+                "\n",
+                "Dólar, inflación, salarios y plazo fijo con datos públicos (DolarAPI, ArgentinaDatos, INDEC). Se actualiza todos los días a las 20 h."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_oficial",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "dolar_oficial",
+                      "expression": "`dolar_oficial`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "dolar_oficial",
+                  "displayName": "Dólar oficial",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "ARS",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Dólar oficial",
+                "showDescription": true,
+                "description": "Venta, último dato"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_blue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "dolar_blue",
+                      "expression": "`dolar_blue`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "dolar_blue",
+                  "displayName": "Dólar blue",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "ARS",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Dólar blue",
+                "showDescription": true,
+                "description": "Venta, último dato"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_brecha",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "brecha_blue_pct",
+                      "expression": "`brecha_blue_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "brecha_blue_pct",
+                  "displayName": "Brecha blue",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    },
+                    "suffix": "%"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Brecha blue",
+                "showDescription": true,
+                "description": "Contra el oficial"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_inflacion",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "inflacion_mensual_pct",
+                      "expression": "`inflacion_mensual_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "inflacion_mensual_pct",
+                  "displayName": "Inflación mensual",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    },
+                    "suffix": "%"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Inflación mensual",
+                "showDescription": true,
+                "description": "Último mes publicado"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_interanual",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "inflacion_interanual_pct",
+                      "expression": "`inflacion_interanual_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "inflacion_interanual_pct",
+                  "displayName": "Inflación interanual",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    },
+                    "suffix": "%"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Inflación interanual",
+                "showDescription": true,
+                "description": "Últimos 12 meses, compuesta"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_tna",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "mejor_tna_pct",
+                      "expression": "`mejor_tna_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "mejor_tna_pct",
+                  "displayName": "Mejor TNA plazo fijo",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    },
+                    "suffix": "%"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Mejor TNA plazo fijo",
+                "showDescription": true,
+                "description": "30 días, clientes"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "sec_dolar",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## ¿Cuánto vale cada dólar?"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_dolares",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_brecha",
+                  "fields": [
+                    {
+                      "name": "fecha",
+                      "expression": "`fecha`"
+                    },
+                    {
+                      "name": "oficial",
+                      "expression": "`oficial`"
+                    },
+                    {
+                      "name": "blue",
+                      "expression": "`blue`"
+                    },
+                    {
+                      "name": "mep",
+                      "expression": "`mep`"
+                    },
+                    {
+                      "name": "ccl",
+                      "expression": "`ccl`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "fecha",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": ""
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "oficial",
+                      "displayName": "Oficial"
+                    },
+                    {
+                      "fieldName": "blue",
+                      "displayName": "Blue"
+                    },
+                    {
+                      "fieldName": "mep",
+                      "displayName": "MEP"
+                    },
+                    {
+                      "fieldName": "ccl",
+                      "displayName": "CCL"
+                    }
+                  ],
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "ARS",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Cotización de venta desde 2019"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 8,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_brecha",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_brecha",
+                  "fields": [
+                    {
+                      "name": "fecha",
+                      "expression": "`fecha`"
+                    },
+                    {
+                      "name": "brecha_blue_pct",
+                      "expression": "`brecha_blue_pct`"
+                    },
+                    {
+                      "name": "brecha_mep_pct",
+                      "expression": "`brecha_mep_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "fecha",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": ""
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "brecha_blue_pct",
+                      "displayName": "Blue"
+                    },
+                    {
+                      "fieldName": "brecha_mep_pct",
+                      "displayName": "MEP"
+                    }
+                  ],
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    },
+                    "suffix": "%"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Brecha contra el oficial"
+              },
+              "annotations": [
+                {
+                  "type": "horizontal-line",
+                  "encodings": {
+                    "y": {
+                      "dataValue": "0",
+                      "dataType": "INTEGER"
+                    },
+                    "label": {
+                      "value": "Sin brecha"
+                    },
+                    "color": {
+                      "value": "#8C8C8C"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 6,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "sec_inflacion",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## ¿El dólar le ganó a la inflación? ¿Y los salarios?"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_infl_vs_dev",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_inflacion",
+                  "fields": [
+                    {
+                      "name": "mes",
+                      "expression": "`mes`"
+                    },
+                    {
+                      "name": "inflacion_mensual_pct",
+                      "expression": "`inflacion_mensual_pct`"
+                    },
+                    {
+                      "name": "devaluacion_oficial_pct",
+                      "expression": "`devaluacion_oficial_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "mes",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": ""
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "inflacion_mensual_pct",
+                      "displayName": "Inflación"
+                    },
+                    {
+                      "fieldName": "devaluacion_oficial_pct",
+                      "displayName": "Devaluación oficial"
+                    }
+                  ],
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    },
+                    "suffix": "%"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Inflación mensual vs. devaluación del oficial",
+                "showDescription": true,
+                "description": "Si la devaluación queda por debajo de la inflación, el dólar se abarata en términos reales"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_salario_real",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_salarios",
+                  "fields": [
+                    {
+                      "name": "mes",
+                      "expression": "`mes`"
+                    },
+                    {
+                      "name": "salario_real_base100",
+                      "expression": "`salario_real_base100`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "mes",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": ""
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "salario_real_base100",
+                      "displayName": "Salario real"
+                    }
+                  ]
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Salario real (base enero 2017 = 100)",
+                "showDescription": true,
+                "description": "Índice de salarios del INDEC dividido por el IPC"
+              },
+              "annotations": [
+                {
+                  "type": "horizontal-line",
+                  "encodings": {
+                    "y": {
+                      "dataValue": "100",
+                      "dataType": "INTEGER"
+                    },
+                    "label": {
+                      "value": "Enero 2017"
+                    },
+                    "color": {
+                      "value": "#8C8C8C"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 13,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_dolar_real",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_inflacion",
+                  "fields": [
+                    {
+                      "name": "mes",
+                      "expression": "`mes`"
+                    },
+                    {
+                      "name": "oficial_real_pesos_de_hoy",
+                      "expression": "`oficial_real_pesos_de_hoy`"
+                    },
+                    {
+                      "name": "blue_real_pesos_de_hoy",
+                      "expression": "`blue_real_pesos_de_hoy`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "mes",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": ""
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "oficial_real_pesos_de_hoy",
+                      "displayName": "Oficial real"
+                    },
+                    {
+                      "fieldName": "blue_real_pesos_de_hoy",
+                      "displayName": "Blue real"
+                    }
+                  ],
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "ARS",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Dólar real: cotización ajustada por inflación, en pesos de hoy",
+                "showDescription": true,
+                "description": "Cierre de cada mes multiplicado por (IPC del último mes / IPC de ese mes)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "sec_pf",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## ¿Dónde conviene hacer un plazo fijo hoy?"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 24,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_tna",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_plazo_fijo",
+                  "fields": [
+                    {
+                      "name": "entidad",
+                      "expression": "`entidad`"
+                    },
+                    {
+                      "name": "tna_pct",
+                      "expression": "`tna_pct`"
+                    },
+                    {
+                      "name": "tipo_entidad",
+                      "expression": "`tipo_entidad`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "tna_pct",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "TNA",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    },
+                    "suffix": "%"
+                  }
+                },
+                "y": {
+                  "fieldName": "entidad",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "value"
+                    }
+                  },
+                  "displayName": ""
+                },
+                "color": {
+                  "fieldName": "tipo_entidad",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Tipo"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "TNA a 30 días por entidad"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 25,
+            "width": 6,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "tabla_pf",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_plazo_fijo",
+                  "fields": [
+                    {
+                      "name": "ranking",
+                      "expression": "`ranking`"
+                    },
+                    {
+                      "name": "entidad",
+                      "expression": "`entidad`"
+                    },
+                    {
+                      "name": "tipo_entidad",
+                      "expression": "`tipo_entidad`"
+                    },
+                    {
+                      "name": "tna_pct",
+                      "expression": "`tna_pct`"
+                    },
+                    {
+                      "name": "tea_pct",
+                      "expression": "`tea_pct`"
+                    },
+                    {
+                      "name": "rendimiento_mensual_pct",
+                      "expression": "`rendimiento_mensual_pct`"
+                    },
+                    {
+                      "name": "tasa_real_mensual_pct",
+                      "expression": "`tasa_real_mensual_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "ranking",
+                    "displayName": "#"
+                  },
+                  {
+                    "fieldName": "entidad",
+                    "displayName": "Entidad"
+                  },
+                  {
+                    "fieldName": "tipo_entidad",
+                    "displayName": "Tipo"
+                  },
+                  {
+                    "fieldName": "tna_pct",
+                    "displayName": "TNA %",
+                    "format": {
+                      "type": "number-plain",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      },
+                      "suffix": "%"
+                    }
+                  },
+                  {
+                    "fieldName": "tea_pct",
+                    "displayName": "TEA %",
+                    "format": {
+                      "type": "number-plain",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      },
+                      "suffix": "%"
+                    }
+                  },
+                  {
+                    "fieldName": "rendimiento_mensual_pct",
+                    "displayName": "Rinde por mes %",
+                    "format": {
+                      "type": "number-plain",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      },
+                      "suffix": "%"
+                    }
+                  },
+                  {
+                    "fieldName": "tasa_real_mensual_pct",
+                    "displayName": "Real vs. inflación %",
+                    "format": {
+                      "type": "number-plain",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      },
+                      "suffix": "%"
+                    }
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Ranking completo",
+                "showDescription": true,
+                "description": "Tasa real = rendimiento mensual menos la última inflación mensual"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 25,
+            "width": 6,
+            "height": 9
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#F7F8FA",
+        "dark": "#1F272D"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "widgetBorderColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "fontColor": {
+        "light": "#1B2A41",
+        "dark": "#E8ECF0"
+      },
+      "selectionColor": {
+        "light": "#2272B4",
+        "dark": "#8ACAFF"
+      },
+      "visualizationColors": [
+        "#0072B2",
+        "#E69F00",
+        "#009E73",
+        "#CC79A7",
+        "#56B4E9",
+        "#D55E00",
+        "#F0E442"
+      ],
+      "widgetHeaderAlignment": "LEFT",
+      "widgetCornerRadius": 10
+    }
+  }
+}
