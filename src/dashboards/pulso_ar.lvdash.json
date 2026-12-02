@@ -4,14 +4,17 @@
       "name": "ds_kpis",
       "displayName": "KPIs del día",
       "queryLines": [
-        "SELECT * FROM v_kpis\n"
+        "SELECT fecha_dolar, mes_inflacion, mejor_plazo_fijo,\n",
+        "       concat('$ ', translate(format_number(dolar_oficial, 0), ',.', '.,')) AS dolar_oficial, concat('$ ', translate(format_number(dolar_blue, 0), ',.', '.,')) AS dolar_blue, concat('$ ', translate(format_number(dolar_mep, 0), ',.', '.,')) AS dolar_mep,\n",
+        "       concat(translate(format_number(brecha_blue_pct, 1), ',.', '.,'), '%') AS brecha_blue_pct, concat(translate(format_number(inflacion_mensual_pct, 1), ',.', '.,'), '%') AS inflacion_mensual_pct, concat(translate(format_number(inflacion_interanual_pct, 1), ',.', '.,'), '%') AS inflacion_interanual_pct, concat(translate(format_number(mejor_tna_pct, 1), ',.', '.,'), '%') AS mejor_tna_pct, concat(translate(format_number(mejor_tasa_real_mensual_pct, 1), ',.', '.,'), '%') AS mejor_tasa_real_mensual_pct\n",
+        "FROM v_kpis\n"
       ]
     },
     {
       "name": "ds_brecha",
       "displayName": "Dólares y brecha",
       "queryLines": [
-        "SELECT fecha, oficial, blue, mep, ccl, brecha_blue_pct, brecha_mep_pct\n",
+        "SELECT fecha, CAST(oficial AS DOUBLE) AS oficial, CAST(blue AS DOUBLE) AS blue, CAST(mep AS DOUBLE) AS mep, CAST(ccl AS DOUBLE) AS ccl, CAST(brecha_blue_pct AS DOUBLE) AS brecha_blue_pct, CAST(brecha_mep_pct AS DOUBLE) AS brecha_mep_pct\n",
         "FROM v_brecha_cambiaria\n",
         "WHERE fecha >= DATE'2019-01-01' AND oficial IS NOT NULL\n",
         "ORDER BY fecha\n"
@@ -21,8 +24,7 @@
       "name": "ds_inflacion",
       "displayName": "Inflación vs dólar",
       "queryLines": [
-        "SELECT mes, inflacion_mensual_pct, inflacion_interanual_pct, devaluacion_oficial_pct, variacion_blue_pct,\n",
-        "       oficial_real_pesos_de_hoy, blue_real_pesos_de_hoy\n",
+        "SELECT mes, CAST(inflacion_mensual_pct AS DOUBLE) AS inflacion_mensual_pct, CAST(inflacion_interanual_pct AS DOUBLE) AS inflacion_interanual_pct, CAST(devaluacion_oficial_pct AS DOUBLE) AS devaluacion_oficial_pct, CAST(variacion_blue_pct AS DOUBLE) AS variacion_blue_pct, CAST(oficial_real_pesos_de_hoy AS DOUBLE) AS oficial_real_pesos_de_hoy, CAST(blue_real_pesos_de_hoy AS DOUBLE) AS blue_real_pesos_de_hoy\n",
         "FROM v_inflacion_vs_dolar\n",
         "WHERE mes >= DATE'2019-01-01'\n",
         "ORDER BY mes\n"
@@ -32,7 +34,7 @@
       "name": "ds_salarios",
       "displayName": "Poder adquisitivo",
       "queryLines": [
-        "SELECT mes, salario_real_base100, salarios_interanual_pct, ipc_interanual_pct\n",
+        "SELECT mes, CAST(salario_real_base100 AS DOUBLE) AS salario_real_base100, CAST(salarios_interanual_pct AS DOUBLE) AS salarios_interanual_pct, CAST(ipc_interanual_pct AS DOUBLE) AS ipc_interanual_pct\n",
         "FROM v_poder_adquisitivo\n",
         "ORDER BY mes\n"
       ]
@@ -41,7 +43,7 @@
       "name": "ds_plazo_fijo",
       "displayName": "Ranking plazo fijo",
       "queryLines": [
-        "SELECT ranking, entidad, tipo_entidad, tna_pct, tea_pct, rendimiento_mensual_pct, tasa_real_mensual_pct\n",
+        "SELECT ranking, entidad, tipo_entidad, CAST(tna_pct AS DOUBLE) AS tna_pct, CAST(tea_pct AS DOUBLE) AS tea_pct, CAST(rendimiento_mensual_pct AS DOUBLE) AS rendimiento_mensual_pct, CAST(tasa_real_mensual_pct AS DOUBLE) AS tasa_real_mensual_pct\n",
         "FROM v_plazo_fijo_ranking\n",
         "ORDER BY ranking\n"
       ]
@@ -96,15 +98,7 @@
               "encodings": {
                 "value": {
                   "fieldName": "dolar_oficial",
-                  "displayName": "Dólar oficial",
-                  "format": {
-                    "type": "number-currency",
-                    "currencyCode": "ARS",
-                    "decimalPlaces": {
-                      "type": "exact",
-                      "places": 0
-                    }
-                  }
+                  "displayName": "Dólar oficial"
                 }
               },
               "frame": {
@@ -146,15 +140,7 @@
               "encodings": {
                 "value": {
                   "fieldName": "dolar_blue",
-                  "displayName": "Dólar blue",
-                  "format": {
-                    "type": "number-currency",
-                    "currencyCode": "ARS",
-                    "decimalPlaces": {
-                      "type": "exact",
-                      "places": 0
-                    }
-                  }
+                  "displayName": "Dólar blue"
                 }
               },
               "frame": {
@@ -196,15 +182,7 @@
               "encodings": {
                 "value": {
                   "fieldName": "brecha_blue_pct",
-                  "displayName": "Brecha blue",
-                  "format": {
-                    "type": "number-plain",
-                    "decimalPlaces": {
-                      "type": "exact",
-                      "places": 1
-                    },
-                    "suffix": "%"
-                  }
+                  "displayName": "Brecha blue"
                 }
               },
               "frame": {
@@ -246,15 +224,7 @@
               "encodings": {
                 "value": {
                   "fieldName": "inflacion_mensual_pct",
-                  "displayName": "Inflación mensual",
-                  "format": {
-                    "type": "number-plain",
-                    "decimalPlaces": {
-                      "type": "exact",
-                      "places": 1
-                    },
-                    "suffix": "%"
-                  }
+                  "displayName": "Inflación mensual"
                 }
               },
               "frame": {
@@ -296,15 +266,7 @@
               "encodings": {
                 "value": {
                   "fieldName": "inflacion_interanual_pct",
-                  "displayName": "Inflación interanual",
-                  "format": {
-                    "type": "number-plain",
-                    "decimalPlaces": {
-                      "type": "exact",
-                      "places": 1
-                    },
-                    "suffix": "%"
-                  }
+                  "displayName": "Inflación interanual"
                 }
               },
               "frame": {
@@ -346,15 +308,7 @@
               "encodings": {
                 "value": {
                   "fieldName": "mejor_tna_pct",
-                  "displayName": "Mejor TNA plazo fijo",
-                  "format": {
-                    "type": "number-plain",
-                    "decimalPlaces": {
-                      "type": "exact",
-                      "places": 1
-                    },
-                    "suffix": "%"
-                  }
+                  "displayName": "Mejor TNA plazo fijo"
                 }
               },
               "frame": {
@@ -431,11 +385,16 @@
                   "scale": {
                     "type": "temporal"
                   },
-                  "displayName": ""
+                  "axis": {
+                    "hideTitle": true
+                  }
                 },
                 "y": {
                   "scale": {
                     "type": "quantitative"
+                  },
+                  "axis": {
+                    "hideTitle": true
                   },
                   "fields": [
                     {
@@ -456,18 +415,18 @@
                     }
                   ],
                   "format": {
-                    "type": "number-currency",
-                    "currencyCode": "ARS",
+                    "type": "number",
                     "decimalPlaces": {
-                      "type": "exact",
+                      "type": "max",
                       "places": 0
-                    }
+                    },
+                    "formatTemplate": "$ {{ @formatted }}"
                   }
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Cotización de venta desde 2019"
+                "title": "Cotización de venta desde 2019 (pesos)"
               }
             }
           },
@@ -513,11 +472,16 @@
                   "scale": {
                     "type": "temporal"
                   },
-                  "displayName": ""
+                  "axis": {
+                    "hideTitle": true
+                  }
                 },
                 "y": {
                   "scale": {
                     "type": "quantitative"
+                  },
+                  "axis": {
+                    "hideTitle": true
                   },
                   "fields": [
                     {
@@ -532,16 +496,16 @@
                   "format": {
                     "type": "number-plain",
                     "decimalPlaces": {
-                      "type": "exact",
+                      "type": "max",
                       "places": 1
                     },
-                    "suffix": "%"
+                    "formatTemplate": "{{ @formatted }}%"
                   }
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Brecha contra el oficial"
+                "title": "Brecha contra el oficial (%)"
               },
               "annotations": [
                 {
@@ -620,11 +584,16 @@
                   "scale": {
                     "type": "temporal"
                   },
-                  "displayName": ""
+                  "axis": {
+                    "hideTitle": true
+                  }
                 },
                 "y": {
                   "scale": {
                     "type": "quantitative"
+                  },
+                  "axis": {
+                    "hideTitle": true
                   },
                   "fields": [
                     {
@@ -639,16 +608,16 @@
                   "format": {
                     "type": "number-plain",
                     "decimalPlaces": {
-                      "type": "exact",
+                      "type": "max",
                       "places": 1
                     },
-                    "suffix": "%"
+                    "formatTemplate": "{{ @formatted }}%"
                   }
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Inflación mensual vs. devaluación del oficial",
+                "title": "Inflación mensual vs. devaluación del oficial (%)",
                 "showDescription": true,
                 "description": "Si la devaluación queda por debajo de la inflación, el dólar se abarata en términos reales"
               }
@@ -692,11 +661,16 @@
                   "scale": {
                     "type": "temporal"
                   },
-                  "displayName": ""
+                  "axis": {
+                    "hideTitle": true
+                  }
                 },
                 "y": {
                   "scale": {
                     "type": "quantitative"
+                  },
+                  "axis": {
+                    "hideTitle": true
                   },
                   "fields": [
                     {
@@ -773,11 +747,16 @@
                   "scale": {
                     "type": "temporal"
                   },
-                  "displayName": ""
+                  "axis": {
+                    "hideTitle": true
+                  }
                 },
                 "y": {
                   "scale": {
                     "type": "quantitative"
+                  },
+                  "axis": {
+                    "hideTitle": true
                   },
                   "fields": [
                     {
@@ -790,12 +769,12 @@
                     }
                   ],
                   "format": {
-                    "type": "number-currency",
-                    "currencyCode": "ARS",
+                    "type": "number",
                     "decimalPlaces": {
-                      "type": "exact",
+                      "type": "max",
                       "places": 0
-                    }
+                    },
+                    "formatTemplate": "$ {{ @formatted }}"
                   }
                 }
               },
@@ -865,14 +844,16 @@
                   "scale": {
                     "type": "quantitative"
                   },
-                  "displayName": "TNA",
+                  "axis": {
+                    "hideTitle": true
+                  },
                   "format": {
                     "type": "number-plain",
                     "decimalPlaces": {
-                      "type": "exact",
+                      "type": "max",
                       "places": 1
                     },
-                    "suffix": "%"
+                    "formatTemplate": "{{ @formatted }}%"
                   }
                 },
                 "y": {
@@ -880,10 +861,12 @@
                   "scale": {
                     "type": "categorical",
                     "sort": {
-                      "by": "value"
+                      "by": "x-reversed"
                     }
                   },
-                  "displayName": ""
+                  "axis": {
+                    "hideTitle": true
+                  }
                 },
                 "color": {
                   "fieldName": "tipo_entidad",
@@ -895,7 +878,7 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "TNA a 30 días por entidad"
+                "title": "TNA a 30 días por entidad (%)"
               }
             }
           },
@@ -971,10 +954,10 @@
                     "format": {
                       "type": "number-plain",
                       "decimalPlaces": {
-                        "type": "exact",
+                        "type": "max",
                         "places": 1
                       },
-                      "suffix": "%"
+                      "formatTemplate": "{{ @formatted }}%"
                     }
                   },
                   {
@@ -983,10 +966,10 @@
                     "format": {
                       "type": "number-plain",
                       "decimalPlaces": {
-                        "type": "exact",
+                        "type": "max",
                         "places": 1
                       },
-                      "suffix": "%"
+                      "formatTemplate": "{{ @formatted }}%"
                     }
                   },
                   {
@@ -995,10 +978,10 @@
                     "format": {
                       "type": "number-plain",
                       "decimalPlaces": {
-                        "type": "exact",
+                        "type": "max",
                         "places": 1
                       },
-                      "suffix": "%"
+                      "formatTemplate": "{{ @formatted }}%"
                     }
                   },
                   {
@@ -1007,10 +990,10 @@
                     "format": {
                       "type": "number-plain",
                       "decimalPlaces": {
-                        "type": "exact",
+                        "type": "max",
                         "places": 1
                       },
-                      "suffix": "%"
+                      "formatTemplate": "{{ @formatted }}%"
                     }
                   }
                 ]
