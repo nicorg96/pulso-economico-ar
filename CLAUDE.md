@@ -1,8 +1,7 @@
-# Contexto del proyecto para asistentes de IA
+# Convenciones del proyecto
 
-> Context Engineering: este archivo le da a cualquier asistente de código (Claude Code, Cursor, Copilot) las reglas
-> y decisiones del proyecto, para que el código que genere sea coherente con lo que ya existe.
-> La especificación funcional está en [`docs/spec.md`](docs/spec.md).
+Reglas que tiene que respetar cualquier cambio, lo haga una persona o un asistente de código.
+La especificación funcional está en [`docs/spec.md`](docs/spec.md).
 
 ## Qué es
 Lakehouse Medallion en Databricks con datos públicos de la economía argentina (dólar, inflación, IPC, salarios,

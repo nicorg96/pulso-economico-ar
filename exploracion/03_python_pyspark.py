@@ -1,12 +1,12 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # Exploración 03 · Python y PySpark
+# MAGIC # Exploración 03 · PySpark
 # MAGIC
-# MAGIC 1. Python esencial para Data Engineering (lo que usa el módulo `api_client`)
-# MAGIC 2. Spark: lazy evaluation, transformaciones vs acciones, `explain()`
-# MAGIC 3. Narrow vs Wide transformations (shuffle)
-# MAGIC 4. La misma consulta en SQL, DataFrame API y `spark.sql()` + f-strings
-# MAGIC 5. Framework de decisión: ¿SQL o PySpark?
+# MAGIC 1. Lazy evaluation: transformaciones vs acciones, `explain()`
+# MAGIC 2. Narrow vs wide transformations (shuffle)
+# MAGIC 3. La misma consulta en SQL, DataFrame API y `spark.sql()` parametrizado
+# MAGIC 4. Persistir el resultado como tabla Delta
+# MAGIC 5. ¿SQL o PySpark?
 
 # COMMAND ----------
 
@@ -16,39 +16,7 @@ catalog = dbutils.widgets.get("catalog")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 1. Python esencial
-
-# COMMAND ----------
-
-# Tipos básicos y f-strings
-casa: str = "blue"
-venta: float = 1670.0
-oficial: float = 1640.0
-brecha = (venta / oficial - 1) * 100
-print(f"Dólar {casa}: ${venta:,.2f} | brecha {brecha:.2f}%")
-
-# Listas, sets y diccionarios
-casas = ["oficial", "blue", "bolsa", "blue", "contadoconliqui"]
-print(f"{len(casas)} elementos, {len(set(casas))} únicos: {sorted(set(casas))}")
-
-categorias = {"oficial": "Oficial", "blue": "Paralelo", "bolsa": "Financiero"}
-for c in sorted(set(casas)):
-    print(f"  {c:<16} → {categorias.get(c, 'Sin clasificar')}")
-
-# COMMAND ----------
-
-# Funciones: la lógica de negocio testeable vive en funciones puras
-def tea_desde_tna(tna: float, dias: int = 30) -> float:
-    """Tasa efectiva anual de un plazo fijo que se renueva cada `dias` días."""
-    return (1 + tna * dias / 365) ** (365 / dias) - 1
-
-for tna in [0.20, 0.24, 0.30]:
-    print(f"TNA {tna:.0%} → TEA {tea_desde_tna(tna):.2%}")
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## 2. Lazy evaluation: transformaciones vs acciones
+# MAGIC ## 1. Lazy evaluation: transformaciones vs acciones
 # MAGIC Las transformaciones (`filter`, `select`, `withColumn`) solo **arman un plan**. Nada se ejecuta hasta una
 # MAGIC **acción** (`count`, `show`, `collect`, `write`). Así Catalyst puede optimizar el plan completo antes de correrlo.
 
@@ -76,7 +44,7 @@ print(f"count() = {n:,} filas en {time.time() - t0:.2f}s")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 3. Narrow vs Wide
+# MAGIC ## 2. Narrow vs Wide
 # MAGIC - **Narrow** (`filter`, `select`, `withColumn`): cada partición se procesa sola. Sin movimiento de datos.
 # MAGIC - **Wide** (`groupBy`, `join`, `orderBy`, ventanas): necesita juntar filas de distintas particiones → **shuffle** (`Exchange` en el plan).
 
@@ -109,7 +77,7 @@ eficiente.explain()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 4. La misma consulta de tres formas
+# MAGIC ## 3. La misma consulta de tres formas
 # MAGIC **Brecha promedio del blue contra el oficial, por año.**
 
 # COMMAND ----------
@@ -163,7 +131,7 @@ for casa in ["blue", "bolsa", "contadoconliqui"]:
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 5. Persistir el resultado como tabla Delta
+# MAGIC ## 4. Persistir el resultado como tabla Delta
 
 # COMMAND ----------
 
@@ -173,7 +141,7 @@ display(spark.table(f"{catalog}.sandbox.brecha_anual"))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Framework de decisión: ¿SQL o PySpark?
+# MAGIC ## 5. ¿SQL o PySpark?
 # MAGIC
 # MAGIC | Situación | Elijo | Ejemplo en este proyecto |
 # MAGIC |---|---|---|

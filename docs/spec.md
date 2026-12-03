@@ -24,7 +24,7 @@ Responder con datos públicos, actualizados todos los días, cuatro preguntas de
 ## Requisitos funcionales
 - **RF1** El pipeline corre todos los días a las 20:00 (hora Argentina) y se puede ejecutar a mano para cualquier fecha (`fecha_proceso`).
 - **RF2** Se puede reconstruir todo desde landing sin volver a llamar a las APIs (`modo=full`).
-- **RF3** Si una API falla, las demás fuentes se cargan igual y la corrida termina en error con alerta por mail.
+- **RF3** Si una API falla, las demás fuentes se cargan igual y la corrida termina en error (y en `prod` manda una alerta por mail).
 - **RF4** El histórico de tasas por banco se conserva aunque la API solo devuelva la foto actual (SCD Tipo 2).
 - **RF5** El dashboard lee solo de la capa semántica.
 
@@ -35,9 +35,9 @@ Responder con datos públicos, actualizados todos los días, cuatro preguntas de
 - **RNF4 Costo:** cómputo 100% serverless, sin clusters encendidos fuera de la corrida.
 - **RNF5 Seguridad:** los consumidores solo tienen `SELECT` sobre `semantica`; no hay credenciales en el repo.
 
-## Criterios de aceptación
-- [ ] `pytest -q tests` pasa.
-- [ ] `databricks bundle validate --strict` pasa.
-- [ ] Una corrida `modo=full` termina en verde con todos los checks `ERROR` aprobados.
-- [ ] Una segunda corrida con la misma fecha no cambia las huellas de las facts.
-- [ ] El dashboard muestra los KPIs del día y las 4 preguntas.
+## Criterios de aceptación (verificados el 02/12/2026)
+- [x] `pytest -q tests` pasa.
+- [x] `databricks bundle validate --strict` pasa.
+- [x] Una corrida `modo=full` termina en verde con todos los checks `ERROR` aprobados.
+- [x] Una segunda corrida con la misma fecha no cambia las huellas de las facts.
+- [x] El dashboard muestra los KPIs del día y las 4 preguntas.
