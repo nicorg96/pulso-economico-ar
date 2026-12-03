@@ -4,14 +4,14 @@ Registro breve de las decisiones no obvias y sus trade-offs (formato ADR simplif
 
 ### 1. Una tabla Bronze genérica para todas las APIs
 **Decisión:** `bronze.api_respuestas` guarda todas las fuentes, con la columna `fuente`.
-**Por qué:** las 5 APIs comparten la misma forma "archivo JSON + metadatos"; una tabla por fuente duplicaría DDL y código.
+**Por qué:** los 5 endpoints (de 3 APIs) comparten la misma forma "archivo JSON + metadatos"; una tabla por fuente duplicaría DDL y código.
 **Costo:** el esquema real de cada fuente recién aparece en Silver.
 
 ### 2. El payload se guarda como STRING en Bronze
 **Por qué:** si una API cambia el formato o hay un bug de parseo, se re-procesa desde Bronze (`modo=full`) sin volver a llamar a la API, que además solo devuelve la foto actual en el caso de plazo fijo.
 
 ### 3. Lectura con `binaryFile` en lugar de `text`
-**Contexto:** en la primera corrida, el lector `text` partió los JSON multilínea en una fila por línea (185 mil filas en vez de 1). Las series del INDEC pasaron solo porque vienen en una sola línea.
+**Contexto:** en la primera corrida, el lector `text` partió los JSON multilínea en una fila por línea: Bronze terminó con 190.025 filas en vez de una por archivo. Las series del INDEC pasaron solo porque vienen en una sola línea.
 **Decisión:** `spark.read.format("binaryFile")` + `cast("string")`: siempre un archivo = una fila. El check `volumen_*` y el conteo por fuente en Silver hacen visible este tipo de error.
 
 ### 4. Prioridad de fuentes para el dólar

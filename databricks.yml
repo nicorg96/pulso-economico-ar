@@ -24,7 +24,7 @@ targets:
     default: true
     mode: development
 
-  # Producción: schedule diario activo.
+  # Producción: schedule diario activo y alertas por mail.
   prod:
     mode: production
     workspace:
@@ -34,6 +34,10 @@ targets:
         pulso_ar_pipeline:
           # Alertas por mail solo en producción. El mail no se commitea:
           #   $env:BUNDLE_VAR_alert_email = "tu@mail.com"; databricks bundle deploy -t prod
+          schedule:
+            quartz_cron_expression: "0 0 20 * * ?"
+            timezone_id: America/Argentina/Buenos_Aires
+            pause_status: UNPAUSED
           email_notifications:
             on_failure: ["${var.alert_email}"]
           notification_settings:
